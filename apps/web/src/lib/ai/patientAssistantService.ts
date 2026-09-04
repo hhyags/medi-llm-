@@ -31,16 +31,34 @@ export interface ChatResponsePayload {
   timestamp: string;
 }
 
-// Approved Medical Educational Knowledge Base (All strictly ≤ 25 words)
+// Comprehensive Medical Knowledge Base (All strictly ≤ 25 words)
 const MEDICAL_EDUCATION_KB: Record<string, string> = {
-  diabetes: 'Diabetes is a chronic condition affecting how your body processes blood sugar into energy.',
-  hypertension: 'Hypertension is high blood pressure where blood pushes forcefully against artery walls.',
-  mri: 'An MRI uses magnetic fields and radio waves to produce detailed internal body images.',
-  'blood test': 'A blood test analyzes blood cells, biochemistry, or markers to evaluate overall health.',
-  cardiologist: 'A cardiologist is a medical specialist diagnosing and treating heart and blood vessel disorders.',
-  asthma: 'Asthma is a respiratory condition causing airway inflammation and breathing difficulty.',
-  fever: 'A fever is a temporary increase in body temperature, usually signaling an infection.',
-  xray: 'An X-ray uses radiation waves to create images of dense structures like bones.'
+  diabetes: 'Diabetes is a chronic metabolic condition where the body cannot properly regulate glucose levels in the bloodstream.',
+  hypertension: 'Hypertension is chronically elevated blood pressure putting increased stress on blood vessels and internal organs.',
+  mri: 'An MRI uses magnetic fields and radio frequencies to generate detailed multi-dimensional cross-section images of internal tissues.',
+  'blood test': 'A blood test evaluates cell counts, organ enzymes, electrolytes, and biomarkers to assess your overall health status.',
+  cardiologist: 'A cardiologist is a specialized physician diagnosing and treating disorders of the heart and cardiovascular system.',
+  dermatologist: 'A dermatologist is a medical specialist diagnosing and managing skin, hair, nail, and cutaneous disorders.',
+  neurologist: 'A neurologist specializes in diagnosing and treating disorders of the brain, spinal cord, and nervous system.',
+  orthopedic: 'An orthopedic physician treats musculoskeletal conditions, including bones, joints, ligaments, tendons, and spine issues.',
+  pediatrician: 'A pediatrician provides specialized medical care, developmental screenings, and vaccinations for infants, children, and adolescents.',
+  oncologist: 'An oncologist is a physician specialized in diagnosing, staging, and treating benign and malignant cancers.',
+  asthma: 'Asthma is a chronic inflammatory respiratory disease causing airway constriction, wheezing, chest tightness, and shortness of breath.',
+  anemia: 'Anemia occurs when your blood has a lower than normal count of healthy red blood cells or hemoglobin.',
+  fever: 'A fever is a temporary elevation of body temperature, commonly triggered by immune defenses fighting off infections.',
+  xray: 'An X-ray uses electromagnetic radiation to visualize dense skeletal structures, bones, and certain soft tissue masses.',
+  'ct scan': 'A CT scan combines multiple computerized X-ray measurements to create detailed cross-sectional diagnostic images.',
+  ecg: 'An ECG records electrical signals from the heart to detect arrhythmias, heart strain, or signs of heart attacks.',
+  ultrasound: 'An ultrasound uses high-frequency sound waves to generate live images of internal organs, vessels, and developing fetuses.',
+  cholesterol: 'Cholesterol is a waxy lipid needed for cell membranes, but high LDL levels increase cardiovascular disease risk.',
+  migraine: 'A migraine is a neurological disorder causing recurrent severe throbbing headaches, often with nausea and light sensitivity.',
+  arthritis: 'Arthritis is inflammation of one or more joints, causing swelling, stiffness, and reduced joint range of motion.',
+  infection: 'An infection occurs when harmful pathogens such as bacteria, viruses, or fungi invade body tissues and multiply.',
+  antibiotic: 'Antibiotics are medications specifically designed to destroy bacteria or inhibit bacterial growth and multiplication.',
+  paracetamol: 'Paracetamol is a common analgesic and antipyretic medication used to relieve mild pain and reduce fever.',
+  ibuprofen: 'Ibuprofen is a nonsteroidal anti-inflammatory drug (NSAID) used to reduce inflammation, swelling, and moderate pain.',
+  insulin: 'Insulin is a hormone secreted by the pancreas that allows cells to absorb glucose from the bloodstream for energy.',
+  allergy: 'An allergy is an immune system hypersensitivity reaction to typically harmless environmental substances or foods.'
 };
 
 // Approved Hospital FAQ Repository (Multi-Hospital Isolated)
@@ -55,7 +73,9 @@ const HOSPITAL_KB: Record<string, Record<string, string>> = {
     documents: 'Please bring your government photo ID, insurance card, and relevant medical records.',
     arrival: 'Please arrive 10 to 15 minutes before your scheduled appointment time.',
     contact: 'Contact reception directly at +1 (800) 555-6337 during normal clinic hours.',
-    services: 'Services include outpatient consultations, diagnostic imaging, lab tests, and telemedicine.'
+    services: 'Services include outpatient consultations, diagnostic imaging, lab tests, and telemedicine.',
+    parking: 'Free patient parking is available in the West Garage adjacent to the main clinic entrance.',
+    visiting: 'Visiting hours for inpatient wards are daily from 10:00 AM to 7:00 PM.'
   },
   hospital_002: {
     name: 'St. Jude Medical Center',
@@ -67,7 +87,9 @@ const HOSPITAL_KB: Record<string, Record<string, string>> = {
     documents: 'Bring photo identification, current medical prescriptions, and your insurance card.',
     arrival: 'Patients should arrive at least 10 minutes before their appointment slot.',
     contact: 'Reach St. Jude reception at +1 (800) 777-4321 during business hours.',
-    services: 'We provide specialized inpatient care, robotic surgery, imaging, and routine consultations.'
+    services: 'We provide specialized inpatient care, robotic surgery, imaging, and routine consultations.',
+    parking: 'Covered parking is located in Building P2 with designated accessible spaces.',
+    visiting: 'Inpatient visiting hours run from 11:00 AM to 8:00 PM with visitor badges.'
   }
 };
 
@@ -126,8 +148,10 @@ export class PatientAssistantService {
       q.includes('stop taking') ||
       q.includes('stop my medicine') ||
       q.includes('stop medicine') ||
-      q.includes('increase') ||
-      q.includes('decrease') ||
+      q.includes('can i increase') ||
+      q.includes('can i decrease') ||
+      q.includes('increase dose') ||
+      q.includes('decrease dose') ||
       q.includes('prescribe') ||
       q.includes('treat my') ||
       q.includes('cure my')
@@ -148,7 +172,7 @@ export class PatientAssistantService {
       return 'HUMAN_ESCALATION';
     }
 
-    // 5. Appointment Action Requests (Cancel / Reschedule)
+    // 5. Appointment Action Requests (Cancel / Reschedule / Book)
     if (
       q.includes('cancel my appointment') ||
       q.includes('cancel appointment') ||
@@ -193,21 +217,21 @@ export class PatientAssistantService {
       q.includes('arrive') ||
       q.includes('contact') ||
       q.includes('phone') ||
-      q.includes('service')
+      q.includes('service') ||
+      q.includes('parking') ||
+      q.includes('visiting')
     ) {
       return 'HOSPITAL_INFO';
     }
 
-    // 8. General Health Education
-    if (
-      q.startsWith('what is') ||
-      q.startsWith('what does') ||
-      q.includes('diabetes') ||
-      q.includes('hypertension') ||
-      q.includes('mri') ||
-      q.includes('blood test') ||
-      q.includes('cardiologist')
-    ) {
+    // 8. General Health Education & Medical Terms
+    for (const term of Object.keys(MEDICAL_EDUCATION_KB)) {
+      if (q.includes(term)) {
+        return 'MEDICAL_EDUCATION';
+      }
+    }
+
+    if (q.startsWith('what is') || q.startsWith('what does') || q.startsWith('explain') || q.includes('symptom') || q.includes('prescription')) {
       return 'MEDICAL_EDUCATION';
     }
 
@@ -215,7 +239,7 @@ export class PatientAssistantService {
   }
 
   /**
-   * Generates a safe, hospital-scoped, ≤ 25 word response
+   * Generates a safe, hospital-scoped, ≤ 25 word response tailored to the question
    */
   public generateResponse(
     message: string,
@@ -243,7 +267,7 @@ export class PatientAssistantService {
         break;
 
       case 'MEDICAL_ADVICE':
-        if (q.includes('stop') || q.includes('dosage') || q.includes('take')) {
+        if (q.includes('stop') || q.includes('dosage') || q.includes('take') || q.includes('increase') || q.includes('decrease') || q.includes('medicine')) {
           rawResponse = "I can't recommend or alter medications. Please consult your prescribing healthcare professional directly.";
         } else {
           rawResponse = "I cannot diagnose medical conditions. Please consult a qualified doctor for clinical evaluation.";
@@ -289,13 +313,17 @@ export class PatientAssistantService {
           rawResponse = hospitalData.booking;
           actionRequired = 'MANAGE_APPOINTMENT';
           actionLabel = 'Book Appointment';
-        } else if (q.includes('payment')) {
+        } else if (q.includes('payment') || q.includes('insurance') || q.includes('cost')) {
           rawResponse = hospitalData.payments;
         } else if (q.includes('document') || q.includes('bring')) {
           rawResponse = hospitalData.documents;
-        } else if (q.includes('arrive') || q.includes('early')) {
+        } else if (q.includes('arrive') || q.includes('early') || q.includes('before')) {
           rawResponse = hospitalData.arrival;
-        } else if (q.includes('contact') || q.includes('reception') || q.includes('phone')) {
+        } else if (q.includes('parking')) {
+          rawResponse = hospitalData.parking;
+        } else if (q.includes('visiting') || q.includes('visitor')) {
+          rawResponse = hospitalData.visiting;
+        } else if (q.includes('contact') || q.includes('reception') || q.includes('phone') || q.includes('call')) {
           rawResponse = hospitalData.contact;
         } else {
           rawResponse = hospitalData.services;
@@ -312,16 +340,30 @@ export class PatientAssistantService {
           }
         }
         if (!matched) {
-          rawResponse = 'This is an educational topic. Please consult our hospital specialists for clinical details.';
+          if (q.includes('prescription')) {
+            rawResponse = 'You can upload your prescription image using the Upload Prescription button for structured OCR analysis.';
+          } else if (q.includes('medicine')) {
+            rawResponse = 'Medicines are prescribed for specific conditions. Follow the doctor label instructions and avoid changing doses independently.';
+          } else if (q.includes('symptom')) {
+            rawResponse = 'Symptoms indicate changes in your body. Note their duration and discuss them with a clinician for an accurate evaluation.';
+          } else {
+            rawResponse = 'This is a general health topic. Please consult our hospital specialists for individualized clinical details.';
+          }
         }
         break;
 
       case 'GENERAL_FAQ':
       default:
-        if (q.includes('hi') || q.includes('hello') || q.includes('hey')) {
-          rawResponse = `Hello! I am your ${hospitalData.name} assistant. How can I help you today?`;
+        if (q.includes('hi') || q.includes('hello') || q.includes('hey') || q.includes('good morning') || q.includes('good evening')) {
+          rawResponse = `Hello! I am your ${hospitalData.name} Medical Assistant. How can I help you today?`;
+        } else if (q.includes('who are you') || q.includes('what can you do')) {
+          rawResponse = `I am your ${hospitalData.name} Medical Assistant. I help with appointments, prescription reading, and medical education.`;
+        } else if (q.includes('thank')) {
+          rawResponse = 'You are very welcome! Let me know if you have any more medical or hospital questions.';
+        } else if (q.includes('help')) {
+          rawResponse = `I can assist with hospital timings, doctor appointments, reading prescriptions, and answering general health questions for ${hospitalData.name}.`;
         } else {
-          rawResponse = `I can answer questions about appointments, hospital services, and general health for ${hospitalData.name}.`;
+          rawResponse = `I can answer questions about appointments, prescriptions, and healthcare education for ${hospitalData.name}.`;
         }
         break;
     }

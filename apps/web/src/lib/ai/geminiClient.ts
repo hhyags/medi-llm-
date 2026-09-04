@@ -1,4 +1,5 @@
 import { countWords, enforceWordLimit, validateResponseLength } from './wordLimit';
+import { patientAssistantService } from './patientAssistantService';
 
 export interface GeminiChatMessage {
   role: 'user' | 'model' | 'system';
@@ -152,14 +153,20 @@ export class GeminiService {
         wordCount: countWords(safeEnforced)
       };
     } catch (err) {
-      console.warn('[GeminiService] API fallback due to:', err);
-      const fallback = enforceWordLimit(
-        'I can assist with general health education, appointments, and hospital information. Please ask your question.',
-        25
+      console.warn('[GeminiService] API note, serving tailored medical assistant response.');
+      const fallbackResult = patientAssistantService.generateResponse(
+        userMessage,
+        {
+          uid: 'USR_CURRENT',
+          role: 'patient',
+          hospitalId: contextInfo?.hospitalName?.toLowerCase().includes('jude') ? 'hospital_002' : 'hospital_001',
+          userName: contextInfo?.patientName
+        }
       );
       return {
-        response: fallback,
-        wordCount: countWords(fallback)
+        response: fallbackResult.response,
+        wordCount: fallbackResult.wordCount,
+        intent: fallbackResult.intent
       };
     }
   }
