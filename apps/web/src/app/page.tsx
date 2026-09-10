@@ -1,13 +1,21 @@
 'use client';
 
-import React from 'react';
-import AppLayout from '../components/layout/AppLayout';
-import DashboardView from '../components/dashboard/DashboardView';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function RootIndexPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/dashboard');
+  }, [router]);
+
   return (
-    <AppLayout resource="dashboard" action="read">
-      <DashboardView />
-    </AppLayout>
+    <div className="min-h-screen flex items-center justify-center bg-slate-950">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-10 h-10 rounded-full border-4 border-purple-500/30 border-t-purple-500 animate-spin" />
+        <p className="text-sm text-slate-400 font-medium">Loading MedFlow AI CRM...</p>
+      </div>
+    </div>
   );
 }

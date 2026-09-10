@@ -1,4 +1,4 @@
-# Environment variables
+# Environment variables and secrets
 .env
 .env.local
 .env.*.local
@@ -8,7 +8,20 @@ apps/api/.env.local
 *.env
 !.env.example
 !.env.local.example
+!.env.production.example
 !*.example
+
+# Secrets, Keys, and Service Accounts
+*.pem
+*.key
+*.cert
+*.pfx
+*.p12
+*.secret
+*credentials*.json
+service-account*.json
+firebase-adminsdk*.json
+secrets/
 
 # Local Databases & Storage
 *.db

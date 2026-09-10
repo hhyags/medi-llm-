@@ -37,15 +37,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [profile, setProfile] = useState<UserProfile | null>(() => {
-    if (typeof window !== 'undefined') {
-      const activeUid = storageService.getActiveSessionUid();
-      return activeUid ? (storageService.getUserByUid(activeUid) || storageService.getUserByEmail('admin1@medflow.com') || null) : (storageService.getUserByEmail('admin1@medflow.com') || null);
-    }
-    return storageService.getUserByEmail('admin1@medflow.com') || null;
-  });
-  const [hospital, setHospital] = useState<Hospital | null>(() => storageService.getHospitalById('hospital_001') || null);
-  const [loading, setLoading] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [hospital, setHospital] = useState<Hospital | null>(null);
+  const [loading, setLoading] = useState(true);
 
   // ── Sync user profile from Firestore or local storage ───────────────────────
   const fetchAndSetProfile = useCallback(async (uid: string, email?: string | null, displayName?: string | null): Promise<UserProfile | null> => {
@@ -133,47 +127,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Auth State Initialization ─────────────────────────────────────────────────
   useEffect(() => {
+    // Immediately hydrate local session on client mount (safe from SSR hydration mismatch)
+    const activeUid = storageService.getActiveSessionUid();
+    const isDemoSession = Boolean(
+      activeUid && (activeUid.startsWith('UID_DEMO_') || activeUid.includes('@medflow.local'))
+    );
+    const localUser = activeUid
+      ? (storageService.getUserByUid(activeUid) || storageService.getUserByEmail(activeUid))
+      : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com'));
+
+    if (localUser) {
+      storageService.setActiveSessionUid(localUser.uid);
+      setProfile(localUser);
+      setHospital(storageService.getHospitalById(localUser.hospitalId) || null);
+    }
+    setLoading(false);
+
     const auth = getFirebaseAuth();
 
     if (auth) {
-      // ── FIREBASE MODE: onAuthStateChanged is authoritative ────────────────────
       let unsubscribe: (() => void) | undefined;
       import('firebase/auth').then(({ onAuthStateChanged }) => {
         unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+          if (isDemoSession && !firebaseUser) {
+            return;
+          }
+
           if (firebaseUser) {
             await fetchAndSetProfile(firebaseUser.uid, firebaseUser.email, firebaseUser.displayName);
-          } else {
-            // Check local session or load default admin account seamlessly
-            const activeUid = storageService.getActiveSessionUid();
-            const found = activeUid ? storageService.getUserByUid(activeUid) : storageService.getUserByEmail('admin1@medflow.com');
-            if (found) {
-              storageService.setActiveSessionUid(found.uid);
-              setProfile(found);
-              setHospital(storageService.getHospitalById(found.hospitalId) || null);
-            } else {
-              clearProfile();
-            }
           }
-          setLoading(false);
         });
       });
       return () => unsubscribe?.();
     } else {
-      // ── DEMO/OFFLINE MODE: use localStorage session UID ──────────────────────
-      const activeUid = storageService.getActiveSessionUid();
-      const found = activeUid ? storageService.getUserByUid(activeUid) : storageService.getUserByEmail('admin1@medflow.com');
-      if (found) {
-        storageService.setActiveSessionUid(found.uid);
-        setProfile(found);
-        setHospital(storageService.getHospitalById(found.hospitalId) || null);
-      } else {
-        clearProfile();
-      }
-      setLoading(false);
-
       const unsub = storageService.subscribe(() => {
         const uid = storageService.getActiveSessionUid();
-        const user = uid ? storageService.getUserByUid(uid) : storageService.getUserByEmail('admin1@medflow.com');
+        const user = uid
+          ? (storageService.getUserByUid(uid) || storageService.getUserByEmail(uid))
+          : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com'));
         if (user) {
           setProfile(user);
           setHospital(storageService.getHospitalById(user.hospitalId) || null);
@@ -434,35 +425,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const DEMO_PASSWORD = 'password123';
 
   const switchDemoAccount = async (email: string): Promise<void> => {
-    const auth = getFirebaseAuth();
+    const cleanEmail = email.trim().toLowerCase();
+    const user = storageService.getUserByEmail(cleanEmail) || storageService.getUserByUid(cleanEmail);
 
+    if (user) {
+      storageService.setActiveSessionUid(user.uid);
+      setProfile(user);
+      setHospital(storageService.getHospitalById(user.hospitalId) || null);
+      storageService.logAudit(
+        user.hospitalId, 'DEMO_ACCOUNT_SWITCH', 'user', user.uid,
+        `Demo: Switched session to ${user.name} (${user.role})`, user
+      );
+    }
+
+    const auth = getFirebaseAuth();
     if (auth) {
       try {
-        const { signInWithEmailAndPassword } = await import('firebase/auth');
-        const credential = await signInWithEmailAndPassword(auth, email, DEMO_PASSWORD);
-        await fetchAndSetProfile(credential.user.uid, credential.user.email, credential.user.displayName);
-        storageService.logAudit('', 'DEMO_ACCOUNT_SWITCH', 'user', credential.user.uid, `Firebase: Switched to ${email}`, undefined);
-      } catch (err) {
-        // Fallback: sync via local storage
-        const user = storageService.getUserByEmail(email);
-        if (user) {
-          storageService.setActiveSessionUid(user.uid);
-          setProfile(user);
-          setHospital(storageService.getHospitalById(user.hospitalId) || null);
+        if (!cleanEmail.endsWith('.local')) {
+          const { signInWithEmailAndPassword } = await import('firebase/auth');
+          const credential = await signInWithEmailAndPassword(auth, cleanEmail, DEMO_PASSWORD);
+          await fetchAndSetProfile(credential.user.uid, credential.user.email, credential.user.displayName);
+        } else {
+          const { signOut } = await import('firebase/auth');
+          await signOut(auth);
         }
-      }
-    } else {
-      const user = storageService.getUserByEmail(email);
-      if (user) {
-        storageService.setActiveSessionUid(user.uid);
-        setProfile(user);
-        setHospital(storageService.getHospitalById(user.hospitalId) || null);
-        storageService.logAudit(
-          user.hospitalId, 'DEMO_ACCOUNT_SWITCH', 'user', user.uid,
-          `Demo: Switched session to ${user.name} (${user.role})`, user
-        );
+      } catch {
+        // Local session is already set
       }
     }
+
+    router.push('/dashboard');
   };
 
   // ── Derived State ──────────────────────────────────────────────────────────────

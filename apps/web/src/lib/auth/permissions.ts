@@ -37,6 +37,33 @@ const PERMISSION_MATRIX: Record<UserRole, Record<AppResource, AppAction[]>> = {
     settings: [], // Receptionists have no settings access -> 403
     chat: ['read', 'create'],
   },
+  nurse: {
+    dashboard: ['read'],
+    patients: ['read', 'update'],
+    appointments: ['read', 'update'],
+    calling: [], // Cannot access AI dispatch
+    records: ['read', 'create', 'update'],
+    settings: [], // Nurses have no settings access -> 403
+    chat: ['read', 'create'],
+  },
+  pharmacist: {
+    dashboard: ['read'],
+    patients: ['read'],
+    appointments: ['read'],
+    calling: [],
+    records: ['read', 'update'],
+    settings: [],
+    chat: ['read', 'create'],
+  },
+  billing: {
+    dashboard: ['read'],
+    patients: ['read'],
+    appointments: ['read'],
+    calling: [],
+    records: ['read', 'update'],
+    settings: [],
+    chat: ['read', 'create'],
+  },
   patient: {
     dashboard: ['read'],
     patients: ['read'], // Can only read own profile
@@ -47,6 +74,7 @@ const PERMISSION_MATRIX: Record<UserRole, Record<AppResource, AppAction[]>> = {
     chat: ['read', 'create'],
   },
 };
+
 
 /**
  * Checks if a given role has permission to perform an action on a resource.

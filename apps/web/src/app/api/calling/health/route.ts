@@ -25,7 +25,7 @@ export async function GET() {
         agent_phone_number: health.twilio.callerId,
         caller_id: health.twilio.callerId,
         database: health.database.connected ? 'connected' : 'disconnected',
-        sarvam_webhook: '/api/calling/webhook/sarvam',
+        sarvam_webhook: '/api/calling/webhook',
         twilio_webhook: '/api/calling/webhook/twilio'
       }
     });

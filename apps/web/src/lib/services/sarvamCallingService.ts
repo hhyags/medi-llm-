@@ -152,7 +152,7 @@ export const SARVAM_DEFAULTS = {
   APP_TYPE: 'agent',
   CONNECTION_ID: 'Twilio-Gout-3b994781-e20a',
   AGENT_PHONE_NUMBER: '+14632620069',
-  DEFAULT_WEBHOOK_PATH: '/api/calling/webhook/sarvam',
+  DEFAULT_WEBHOOK_PATH: '/api/calling/webhook',
   INBOUND_TIMEZONE: 'Asia/Kolkata',
   INBOUND_START_TIME: '08:00',
   INBOUND_END_TIME: '20:00',

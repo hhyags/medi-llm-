@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
@@ -27,9 +27,69 @@ import {
   MessageSquare
 } from 'lucide-react';
 
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  badge?: string;
+}
+
+const ADMIN_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
+  { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
+  { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
+  { href: '/calling', label: 'AI Calling', icon: <PhoneCall className="w-4 h-4" />, badge: 'Live Agent' },
+  { href: '/records', label: 'Records Vault', icon: <FileText className="w-4 h-4" /> },
+  { href: '/settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> }
+];
+
+const DOCTOR_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
+  { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
+  { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
+  { href: '/calling', label: 'AI Calling', icon: <PhoneCall className="w-4 h-4" />, badge: 'Live Agent' },
+  { href: '/records', label: 'Records Vault', icon: <FileText className="w-4 h-4" /> }
+];
+
+const NURSE_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
+  { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
+  { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
+  { href: '/records', label: 'Records Vault', icon: <FileText className="w-4 h-4" /> }
+];
+
+const PATIENT_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/appointments', label: 'My Visits', icon: <Calendar className="w-4 h-4" /> },
+  { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
+  { href: '/records', label: 'My Records', icon: <FileText className="w-4 h-4" /> }
+];
+
+const RECEPTIONIST_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
+  { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
+  { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
+  { href: '/calling', label: 'AI Calling', icon: <PhoneCall className="w-4 h-4" />, badge: 'Live Agent' },
+  { href: '/records', label: 'Records Vault', icon: <FileText className="w-4 h-4" /> }
+];
+
+const ROLE_NAV_CONFIG: Record<string, NavItem[]> = {
+  admin: ADMIN_NAV,
+  doctor: DOCTOR_NAV,
+  nurse: NURSE_NAV,
+  patient: PATIENT_NAV,
+  receptionist: RECEPTIONIST_NAV,
+  pharmacist: NURSE_NAV,
+  billing: NURSE_NAV
+};
+
 export default function Navbar() {
   const pathname = usePathname();
-  const { profile, role, hospital, logout, switchDemoAccount } = useAuth();
+  const { profile, role, hospital, loading, logout, switchDemoAccount } = useAuth();
   const {
     unreadNotificationCount,
     setIsNotificationDrawerOpen,
@@ -38,21 +98,47 @@ export default function Navbar() {
     openCallModal
   } = useMedFlow();
 
+  const [mounted, setMounted] = useState(false);
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
 
-  const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
-    { href: '/appointments', label: role === 'patient' ? 'My Visits' : 'Appointments', icon: <Calendar className="w-4 h-4" /> },
-    { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
-    { href: '/calling', label: 'AI Calling', icon: <PhoneCall className="w-4 h-4" />, badge: 'Live Agent' },
-    { href: '/records', label: role === 'patient' ? 'My Records' : 'Records Vault', icon: <FileText className="w-4 h-4" /> },
-    { href: '/settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> }
-  ];
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  // Filter visible tabs based on centralized permission matrix
-  const visibleNavItems = navItems.filter((item) => canAccessRoute(role, item.href));
+  if (!mounted || loading || !role) {
+    return (
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-xs transition-all">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-3">
+              <Link href="/dashboard" className="flex items-center gap-3 text-left group">
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-600 via-sky-500 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
+                  <span className="text-xl font-black tracking-tighter">M+</span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-slate-900 text-lg tracking-tight">MedFlow</span>
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-gradient-to-r from-sky-100 to-indigo-100 text-sky-800 border border-sky-200/80 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-sky-600" />
+                      AI CRM
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-[210px]">
+                    Healthcare System
+                  </p>
+                </div>
+              </Link>
+            </div>
+            <div className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/70 h-9 w-64 animate-pulse" />
+            <div className="w-24 h-8 bg-slate-100 rounded-xl animate-pulse" />
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  const visibleNavItems = ROLE_NAV_CONFIG[role] || ADMIN_NAV;
 
   // Role visual metadata
   const getRoleBadge = () => {
@@ -61,6 +147,8 @@ export default function Navbar() {
         return <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-800 border border-purple-200 flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-purple-600" /> Admin</span>;
       case 'doctor':
         return <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1"><Stethoscope className="w-3 h-3 text-emerald-600" /> Doctor</span>;
+      case 'nurse':
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800 border border-teal-200 flex items-center gap-1"><Users className="w-3 h-3 text-teal-600" /> Nurse</span>;
       case 'receptionist':
         return <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200 flex items-center gap-1"><Headphones className="w-3 h-3 text-sky-600" /> Reception</span>;
       case 'patient':
@@ -71,14 +159,17 @@ export default function Navbar() {
   };
 
   const demoAccounts = [
+    { email: 'admin@medflow.local', name: 'Admin MedFlow', role: 'admin', hospital: 'Hospital A (City Memorial)' },
+    { email: 'doctor@medflow.local', name: 'Dr. Sarah Chen', role: 'doctor', hospital: 'Hospital A (City Memorial)' },
+    { email: 'nurse@medflow.local', name: 'Nurse Emily Davis', role: 'nurse', hospital: 'Hospital A (City Memorial)' },
+    { email: 'patient@medflow.local', name: 'Rahul Sharma', role: 'patient', hospital: 'Hospital A (City Memorial)' },
     { email: 'admin1@medflow.com', name: 'Elena Rostova', role: 'admin', hospital: 'Hospital A (City Memorial)' },
-    { email: 'admin2@medflow.com', name: 'Marcus Vance', role: 'admin', hospital: 'Hospital A (City Memorial)' },
     { email: 'doctor1@medflow.com', name: 'Dr. Meera Patel', role: 'doctor', hospital: 'Hospital A (City Memorial)' },
-    { email: 'doctor2@medflow.com', name: 'Dr. Arjun Verma', role: 'doctor', hospital: 'Hospital A (City Memorial)' },
     { email: 'reception1@medflow.com', name: 'Sarah Jenkins', role: 'receptionist', hospital: 'Hospital A (City Memorial)' },
     { email: 'patient1@gmail.com', name: 'Rahul Sharma', role: 'patient', hospital: 'Hospital A (City Memorial)' },
     { email: 'admin3@medflow.com', name: 'Dr. David Vance', role: 'admin', hospital: 'Hospital B (St. Jude Medical)' },
   ];
+
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-xs transition-all">

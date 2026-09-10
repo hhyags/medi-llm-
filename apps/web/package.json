@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "data:validate": "node scripts/validate-synthea.mjs",
+    "data:import": "node scripts/import-synthea.mjs",
+    "data:seed": "node scripts/seed-medflow.mjs"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",

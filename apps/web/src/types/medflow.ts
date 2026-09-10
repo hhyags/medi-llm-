@@ -1,6 +1,6 @@
 // MedFlow AI CRM — Core Type Definitions with Multi-Hospital Architecture
 
-export type UserRole = 'admin' | 'doctor' | 'receptionist' | 'patient';
+export type UserRole = 'admin' | 'doctor' | 'nurse' | 'receptionist' | 'patient' | 'pharmacist' | 'billing';
 
 export interface Hospital {
   id: string;
@@ -285,3 +285,135 @@ export interface AICallingSettings {
     safetyGuardrailDisclaimer: boolean;
   };
 }
+
+export interface Department {
+  id: string;
+  name: string;
+  hospitalId: string;
+  headDoctorId?: string;
+  description?: string;
+}
+
+export interface Nurse {
+  id: string;
+  nurseId: string; // e.g. NUR-001
+  uid?: string;
+  hospitalId: string;
+  name: string;
+  department: string;
+  phone: string;
+  email: string;
+  shift: 'morning' | 'afternoon' | 'night' | 'rotating';
+  assignedPatients?: string[];
+  status: 'active' | 'inactive';
+}
+
+export interface NursingTask {
+  id: string;
+  hospitalId: string;
+  patientId: string;
+  patientName: string;
+  nurseId?: string;
+  title: string;
+  description: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  status: 'pending' | 'in_progress' | 'completed';
+  dueAt: string;
+  completedAt?: string;
+}
+
+export interface VitalMeasurement {
+  id: string;
+  patientId: string;
+  hospitalId: string;
+  encounterId?: string;
+  timestamp: string;
+  bloodPressureSys?: number;
+  bloodPressureDia?: number;
+  heartRate?: number;
+  respiratoryRate?: number;
+  oxygenSaturation?: number;
+  temperatureC?: number;
+  recordedBy?: string;
+}
+
+// --- AI Clinical Summaries ---
+export interface DoctorAISummary {
+  patientOverview: string;
+  currentVisitContext: string;
+  relevantMedicalHistory: string;
+  activeConditions: string[];
+  allergies: string[];
+  currentMedications: string[];
+  recentInvestigations: string[];
+  recentProcedures: string[];
+  recentClinicalEvents: string[];
+  relevantTrends: string[];
+  importantRiskRedFlags: string[];
+  outstandingFollowUps: string[];
+  questionsForDoctorReview: string[];
+  missingInformation: string[];
+  factsVsConsiderations: {
+    documentedFacts: string[];
+    clinicalConsiderations: string[];
+  };
+  generatedAt: string;
+  cached?: boolean;
+}
+
+export interface PatientAISummary {
+  yourHealthOverview: string;
+  recentVisits: string[];
+  currentCare: string;
+  medicines: Array<{ name: string; instructions: string }>;
+  allergies: string[];
+  recentTestsReports: string[];
+  upcomingAppointments: string[];
+  followUpInstructions: string[];
+  questionsForYourDoctor: string[];
+  generatedAt: string;
+  cached?: boolean;
+}
+
+// --- Healthcare Simulation Engine Types ---
+export type SimulationEventType =
+  | 'PATIENT_ARRIVAL'
+  | 'CHECK_IN'
+  | 'NURSE_VITALS'
+  | 'DOCTOR_CONSULTATION'
+  | 'LAB_RESULT'
+  | 'MEDICATION_UPDATE'
+  | 'PROCEDURE_COMPLETED'
+  | 'CARE_PLAN_UPDATE'
+  | 'PATIENT_DISCHARGE';
+
+export interface SimulationEvent {
+  id: string;
+  eventId: string;
+  hospitalId: string;
+  simulationTime: string;
+  realTimestamp: string;
+  eventType: SimulationEventType;
+  patientId: string;
+  patientName: string;
+  doctorId?: string;
+  doctorName?: string;
+  nurseId?: string;
+  department?: string;
+  summary: string;
+  details?: Record<string, any>;
+  processed: boolean;
+}
+
+export interface SimulationStatusInfo {
+  status: 'running' | 'paused' | 'stopped';
+  simulationTime: string;
+  realTime: string;
+  speed: number;
+  eventsProcessed: number;
+  activePatientsCount: number;
+  activeEncountersCount: number;
+  lastEvent?: SimulationEvent;
+  upcomingEvent?: SimulationEvent;
+}
+

@@ -48,6 +48,7 @@ const STORAGE_KEYS = {
   HOSPITAL_SETTINGS: 'medflow_hospital_settings_v2',
   AI_SETTINGS: 'medflow_ai_settings_v2',
   AUDIT_LOGS: 'medflow_audit_logs_v2',
+  PROCESSED_WEBHOOKS: 'medflow_processed_webhooks_v2',
   // AUTH_SESSION_UID is managed by AuthContext (Firebase Auth or demo fallback)
   AUTH_SESSION_UID: 'medflow_auth_session_uid_v2'
 };
@@ -272,6 +273,11 @@ class MedFlowStorageService {
 
   public getAppointmentById(hospitalId: string, id: string): Appointment | undefined {
     return this.getAppointments(hospitalId).find((a) => a.id === id || a.appointmentId === id);
+  }
+
+  public findAppointmentAcrossHospitals(id: string): Appointment | undefined {
+    const all = this.getItem<Appointment[]>(STORAGE_KEYS.APPOINTMENTS, initialAppointments);
+    return all.find((a) => a.id === id || a.appointmentId === id);
   }
 
   public checkSlotConflict(hospitalId: string, doctorId: string, date: string, time: string, excludeAppointmentId?: string): { hasConflict: boolean; conflictReason?: string } {
@@ -1020,6 +1026,21 @@ class MedFlowStorageService {
     list.unshift(entry);
     if (list.length > 200) list.pop();
     this.setItem(STORAGE_KEYS.AUDIT_LOGS, list);
+  }
+
+  // --- Webhook Idempotency (Durable Multi-Instance / Restart Resilient) ---
+  public isWebhookEventProcessed(dedupeKey: string): boolean {
+    const events = this.getItem<string[]>(STORAGE_KEYS.PROCESSED_WEBHOOKS, []);
+    return events.includes(dedupeKey);
+  }
+
+  public markWebhookEventProcessed(dedupeKey: string): void {
+    const events = this.getItem<string[]>(STORAGE_KEYS.PROCESSED_WEBHOOKS, []);
+    if (!events.includes(dedupeKey)) {
+      events.unshift(dedupeKey);
+      if (events.length > 2000) events.length = 2000;
+      this.setItem(STORAGE_KEYS.PROCESSED_WEBHOOKS, events);
+    }
   }
 }
 
