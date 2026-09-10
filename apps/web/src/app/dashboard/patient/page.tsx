@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute';
+import DashboardShell from '../../../components/dashboard/DashboardShell';
 import PatientDashboard from '../../../components/dashboard/patient/PatientDashboard';
 
 export default function PatientDashboardPage() {
@@ -20,9 +21,23 @@ export default function PatientDashboardPage() {
     }
   }, [role, loading, router]);
 
+  // Guard: Never render PatientDashboard while loading or for non-patient roles
+  if (loading || (role && role !== 'patient')) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-sky-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 rounded-full border-4 border-sky-500/30 border-t-sky-500 animate-spin" />
+          <p className="text-sm text-slate-500 font-medium">Loading your health portal...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ProtectedRoute resource="dashboard" action="read">
-      <PatientDashboard />
+      <DashboardShell>
+        <PatientDashboard />
+      </DashboardShell>
     </ProtectedRoute>
   );
 }

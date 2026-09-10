@@ -143,36 +143,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setLoading(false);
 
+    // Listen for local storage session changes (essential for local-first demo account switching)
+    const unsubStorage = storageService.subscribe(() => {
+      const uid = storageService.getActiveSessionUid();
+      const user = uid
+        ? (storageService.getUserByUid(uid) || storageService.getUserByEmail(uid))
+        : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com'));
+      if (user) {
+        setProfile(user);
+        setHospital(storageService.getHospitalById(user.hospitalId) || null);
+      }
+    });
+
     const auth = getFirebaseAuth();
 
     if (auth) {
-      let unsubscribe: (() => void) | undefined;
+      let unsubscribeAuth: (() => void) | undefined;
       import('firebase/auth').then(({ onAuthStateChanged }) => {
-        unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-          if (isDemoSession && !firebaseUser) {
-            return;
-          }
-
+        unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
           if (firebaseUser) {
             await fetchAndSetProfile(firebaseUser.uid, firebaseUser.email, firebaseUser.displayName);
           }
         });
       });
-      return () => unsubscribe?.();
+      return () => {
+        unsubscribeAuth?.();
+        unsubStorage();
+      };
     } else {
-      const unsub = storageService.subscribe(() => {
-        const uid = storageService.getActiveSessionUid();
-        const user = uid
-          ? (storageService.getUserByUid(uid) || storageService.getUserByEmail(uid))
-          : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com'));
-        if (user) {
-          setProfile(user);
-          setHospital(storageService.getHospitalById(user.hospitalId) || null);
-        } else {
-          clearProfile();
-        }
-      });
-      return () => unsub();
+      return () => unsubStorage();
     }
   }, [fetchAndSetProfile, clearProfile]);
 
