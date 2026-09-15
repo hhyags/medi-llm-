@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import AdminSidebar from './AdminSidebar';
 import AdminOverview from './AdminOverview';
 import AdminHospitalCapacity from './AdminHospitalCapacity';
@@ -9,6 +10,9 @@ import AdminAnalytics from './AdminAnalytics';
 import AdminActivityFeed from './AdminActivityFeed';
 import SimulationControlPanel from '../SimulationControlPanel';
 import { AdminWebhookMonitor } from '../AdminWebhookMonitor';
+import PatientsView from '../../patients/PatientsView';
+import AICallingView from '../../calling/AICallingView';
+import SettingsView from '../../settings/SettingsView';
 import { useAuth } from '../../../context/AuthContext';
 import { useMedFlow } from '../../../context/MedFlowContext';
 import { Search, Bell, LogOut, ChevronDown, Circle } from 'lucide-react';
@@ -17,12 +21,19 @@ import { AdminAnalyticsSkeleton } from '../common/DashboardSkeletons';
 export default function AdminDashboard() {
   const { profile, hospital, logout, switchDemoAccount } = useAuth();
   const { appointments, auditLogs, setIsNotificationDrawerOpen, unreadNotificationCount } = useMedFlow();
+  const searchParams = useSearchParams();
 
-  const [activeSection, setActiveSection] = useState('overview');
+  const initialSection = searchParams?.get('section') || 'overview';
+  const [activeSection, setActiveSection] = useState(initialSection);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const s = searchParams?.get('section');
+    if (s) setActiveSection(s);
+  }, [searchParams]);
   const [currentTime, setCurrentTime] = useState('');
 
   // Live clock
@@ -243,6 +254,30 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeSection === 'patients' && (
+              <div className="space-y-5">
+                <PatientsView />
+              </div>
+            )}
+
+            {activeSection === 'calling' && (
+              <div className="space-y-5">
+                <AICallingView />
+              </div>
+            )}
+
+            {activeSection === 'appointments' && (
+              <div className="space-y-5">
+                <AdminAppointmentOperations appointments={appointments} />
+              </div>
+            )}
+
+            {activeSection === 'settings' && (
+              <div className="space-y-5">
+                <SettingsView />
               </div>
             )}
 

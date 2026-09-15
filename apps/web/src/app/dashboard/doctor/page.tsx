@@ -21,8 +21,8 @@ export default function DoctorDashboardPage() {
     }
   }, [role, loading, router]);
 
-  // Guard: Never render DoctorDashboard while loading or for non-doctor roles
-  if (loading || (role && role !== 'doctor')) {
+  // Guard: Never render DoctorDashboard while loading, when role is unresolved, or for non-doctor roles
+  if (loading || !role || role !== 'doctor') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900">
         <div className="flex flex-col items-center gap-4">

@@ -286,6 +286,11 @@ export const dataProjectionService = {
         description: cp.description,
         reason: cp.reason
       })),
+      devices: (dossier.devices || []).map((d: any) => ({
+        description: d.description,
+        udi: d.udi,
+        start: d.start
+      })),
       recentVisits: (dossier.encounters || []).slice(0, 5).map((e: any) => ({
         date: e.start,
         description: e.description,
@@ -326,6 +331,7 @@ export const dataProjectionService = {
       allergies: dossier.allergies || [],
       medications: dossier.medications || [],
       carePlans: dossier.carePlans || [],
+      devices: dossier.devices || [],
       procedures: dossier.procedures || [],
       encounters: dossier.encounters || [],
       observations: dossier.observations || []

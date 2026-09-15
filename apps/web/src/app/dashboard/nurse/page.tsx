@@ -21,8 +21,8 @@ export default function NurseDashboardPage() {
     }
   }, [role, loading, router]);
 
-  // Guard: Never render NurseDashboard while loading or for non-nurse roles
-  if (loading || (role && role !== 'nurse')) {
+  // Guard: Never render NurseDashboard while loading, when role is unresolved, or for non-nurse roles
+  if (loading || !role || role !== 'nurse') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div className="flex flex-col items-center gap-4">

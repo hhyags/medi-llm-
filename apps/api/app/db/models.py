@@ -60,9 +60,12 @@ class Patient(Base):
     __tablename__ = "patients"
 
     id = Column(Integer, primary_key=True, index=True)
+    synthea_id = Column(String(64), nullable=True, index=True)
     name = Column(String(100), nullable=False)
     phone = Column(String(20), nullable=False, index=True)
     email = Column(String(100), nullable=True)
+    birthdate = Column(String(20), nullable=True)
+    gender = Column(String(20), nullable=True)
 
     appointments = relationship("Appointment", back_populates="patient")
 
@@ -82,3 +85,84 @@ class Appointment(Base):
 
     doctor = relationship("Doctor", back_populates="appointments")
     patient = relationship("Patient", back_populates="appointments")
+
+class Allergy(Base):
+    __tablename__ = "allergies"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=True, index=True)
+    patient_uuid = Column(String(64), nullable=True, index=True)
+    start_date = Column(String(30), nullable=True)
+    stop_date = Column(String(30), nullable=True)
+    code = Column(String(50), nullable=True)
+    description = Column(String(255), nullable=False)
+    encounter_id = Column(String(64), nullable=True)
+
+class CarePlan(Base):
+    __tablename__ = "care_plans"
+
+    id = Column(String(64), primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=True, index=True)
+    patient_uuid = Column(String(64), nullable=True, index=True)
+    start_date = Column(String(30), nullable=True)
+    stop_date = Column(String(30), nullable=True)
+    code = Column(String(50), nullable=True)
+    description = Column(String(255), nullable=False)
+    reason_code = Column(String(50), nullable=True)
+    reason_description = Column(String(255), nullable=True)
+    encounter_id = Column(String(64), nullable=True)
+
+class Device(Base):
+    __tablename__ = "devices"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=True, index=True)
+    patient_uuid = Column(String(64), nullable=True, index=True)
+    start_date = Column(String(30), nullable=True)
+    stop_date = Column(String(30), nullable=True)
+    code = Column(String(50), nullable=True)
+    description = Column(String(255), nullable=False)
+    udi = Column(String(255), nullable=True)
+    encounter_id = Column(String(64), nullable=True)
+
+class Condition(Base):
+    __tablename__ = "conditions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=True, index=True)
+    patient_uuid = Column(String(64), nullable=True, index=True)
+    start_date = Column(String(30), nullable=True)
+    stop_date = Column(String(30), nullable=True)
+    code = Column(String(50), nullable=True)
+    description = Column(String(255), nullable=False)
+    encounter_id = Column(String(64), nullable=True)
+
+class Procedure(Base):
+    __tablename__ = "procedures"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=True, index=True)
+    patient_uuid = Column(String(64), nullable=True, index=True)
+    date = Column(String(30), nullable=True)
+    code = Column(String(50), nullable=True)
+    description = Column(String(255), nullable=False)
+    reason_code = Column(String(50), nullable=True)
+    reason_description = Column(String(255), nullable=True)
+    encounter_id = Column(String(64), nullable=True)
+
+class SimulationEventModel(Base):
+    __tablename__ = "simulation_events"
+
+    id = Column(String(50), primary_key=True, index=True)
+    event_id = Column(String(50), nullable=True, index=True)
+    hospital_id = Column(String(50), nullable=True, default="hospital_001")
+    simulation_time = Column(String(35), nullable=False, index=True)
+    event_type = Column(String(50), nullable=False, index=True)
+    patient_id = Column(String(50), nullable=True, index=True)
+    patient_name = Column(String(100), nullable=True)
+    doctor_id = Column(String(50), nullable=True)
+    nurse_id = Column(String(50), nullable=True)
+    department = Column(String(100), nullable=True)
+    summary = Column(Text, nullable=False)
+    details = Column(JSON, nullable=True)
+    processed = Column(Integer, default=0)

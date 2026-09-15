@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, getRoleDashboardPath } from '../../context/AuthContext';
 import { useMedFlow } from '../../context/MedFlowContext';
 import { canAccessRoute } from '../../lib/auth/permissions';
 import {
@@ -35,7 +35,7 @@ interface NavItem {
 }
 
 const ADMIN_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/dashboard/admin', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
   { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
   { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
@@ -45,7 +45,7 @@ const ADMIN_NAV: NavItem[] = [
 ];
 
 const DOCTOR_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/dashboard/doctor', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
   { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
   { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
@@ -54,7 +54,7 @@ const DOCTOR_NAV: NavItem[] = [
 ];
 
 const NURSE_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/dashboard/nurse', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
   { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
   { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
@@ -62,14 +62,14 @@ const NURSE_NAV: NavItem[] = [
 ];
 
 const PATIENT_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/dashboard/patient', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { href: '/appointments', label: 'My Visits', icon: <Calendar className="w-4 h-4" /> },
   { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
   { href: '/records', label: 'My Records', icon: <FileText className="w-4 h-4" /> }
 ];
 
 const RECEPTIONIST_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { href: '/dashboard/admin', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { href: '/patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
   { href: '/appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
   { href: '/chat', label: 'Patient Assistant', icon: <MessageSquare className="w-4 h-4" /> },
@@ -106,13 +106,15 @@ export default function Navbar() {
     setMounted(true);
   }, []);
 
+  const roleDashboardHref = getRoleDashboardPath(role);
+
   if (!mounted || loading || !role) {
     return (
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-xs transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <Link href="/dashboard" className="flex items-center gap-3 text-left group">
+              <Link href={roleDashboardHref} className="flex items-center gap-3 text-left group">
                 <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-600 via-sky-500 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
                   <span className="text-xl font-black tracking-tighter">M+</span>
                 </div>
@@ -138,7 +140,10 @@ export default function Navbar() {
     );
   }
 
-  const visibleNavItems = ROLE_NAV_CONFIG[role] || ADMIN_NAV;
+  const baseNavItems = ROLE_NAV_CONFIG[role] || ADMIN_NAV;
+  const visibleNavItems = baseNavItems.map((item) =>
+    item.label === 'Dashboard' ? { ...item, href: roleDashboardHref } : item
+  );
 
   // Role visual metadata
   const getRoleBadge = () => {
@@ -178,7 +183,7 @@ export default function Navbar() {
           
           {/* Left: Brand Identity */}
           <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="flex items-center gap-3 text-left group">
+            <Link href={roleDashboardHref} className="flex items-center gap-3 text-left group">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-600 via-sky-500 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20 group-hover:scale-105 transition-transform">
                 <span className="text-xl font-black tracking-tighter">M+</span>
               </div>
@@ -202,7 +207,10 @@ export default function Navbar() {
           {/* Center: Shared Routes Navigation Tabs */}
           <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/70 shadow-xs">
             {visibleNavItems.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+              const isDashboardItem = item.href.startsWith('/dashboard');
+              const isActive = isDashboardItem
+                ? pathname.startsWith('/dashboard')
+                : (pathname === item.href || pathname.startsWith(item.href));
               return (
                 <Link
                   key={item.href}
@@ -385,7 +393,10 @@ export default function Navbar() {
         {/* Mobile Navigation Bar */}
         <div className="flex md:hidden items-center justify-between overflow-x-auto py-2 border-t border-slate-100 gap-1">
           {visibleNavItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isDashboardItem = item.href.startsWith('/dashboard');
+            const isActive = isDashboardItem
+              ? pathname.startsWith('/dashboard')
+              : pathname === item.href;
             return (
               <Link
                 key={item.href}

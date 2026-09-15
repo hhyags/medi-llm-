@@ -26,18 +26,18 @@ interface AdminSidebarProps {
 export default function AdminSidebar({ activeSection, onSelectSection }: AdminSidebarProps) {
   const navItems = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'patients', label: 'Patients', icon: <Users className="w-4 h-4" />, href: '/patients' },
+    { id: 'patients', label: 'Patients', icon: <Users className="w-4 h-4" /> },
     { id: 'doctors', label: 'Doctors', icon: <Stethoscope className="w-4 h-4" /> },
     { id: 'nurses', label: 'Nurses', icon: <Headphones className="w-4 h-4" /> },
-    { id: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" />, href: '/appointments' },
+    { id: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
     { id: 'operations', label: 'Hospital Operations', icon: <Building2 className="w-4 h-4" /> },
     { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
-    { id: 'calling', label: 'AI Calling', icon: <PhoneCall className="w-4 h-4" />, href: '/calling' },
+    { id: 'calling', label: 'AI Calling', icon: <PhoneCall className="w-4 h-4" /> },
     { id: 'webhooks', label: 'Webhook Monitor', icon: <Radio className="w-4 h-4" /> },
     { id: 'simulation', label: 'Simulation', icon: <Activity className="w-4 h-4" /> },
     { id: 'users', label: 'Users & Roles', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'audit', label: 'Audit Logs', icon: <Clock className="w-4 h-4" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" />, href: '/settings' },
+    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
@@ -62,7 +62,7 @@ export default function AdminSidebar({ activeSection, onSelectSection }: AdminSi
         </div>
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
-          const content = (
+          return (
             <button
               key={item.id}
               onClick={() => onSelectSection(item.id)}
@@ -79,25 +79,6 @@ export default function AdminSidebar({ activeSection, onSelectSection }: AdminSi
               )}
             </button>
           );
-
-          if (item.href) {
-            return (
-              <Link key={item.id} href={item.href}>
-                <div
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                    isActive
-                      ? 'bg-purple-600 text-white font-semibold'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                  }`}
-                >
-                  <span className={isActive ? 'text-white' : 'text-slate-400'}>{item.icon}</span>
-                  <span className="flex-1 truncate">{item.label}</span>
-                </div>
-              </Link>
-            );
-          }
-
-          return content;
         })}
       </nav>
 

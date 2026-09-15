@@ -22,8 +22,8 @@ export default function AdminDashboardPage() {
     }
   }, [role, loading, router]);
 
-  // Guard: Never render AdminDashboard while loading or for non-admin roles
-  if (loading || (role && role !== 'admin' && role !== 'receptionist')) {
+  // Guard: Never render AdminDashboard while loading, when role is unresolved, or for non-admin roles
+  if (loading || !role || (role !== 'admin' && role !== 'receptionist')) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div className="flex flex-col items-center gap-4">

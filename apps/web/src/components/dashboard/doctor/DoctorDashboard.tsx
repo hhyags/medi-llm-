@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import DoctorSidebar from './DoctorSidebar';
 import DoctorSchedule from './DoctorSchedule';
 import DoctorPatientQueue from './DoctorPatientQueue';
@@ -9,6 +10,8 @@ import DoctorAISummary from './DoctorAISummary';
 import DoctorPatientChart from './DoctorPatientChart';
 import DoctorClinicalTimeline from './DoctorClinicalTimeline';
 import DoctorActivePatientPanel from './DoctorActivePatientPanel';
+import PatientsView from '../../patients/PatientsView';
+import AICallingView from '../../calling/AICallingView';
 import { useAuth } from '../../../context/AuthContext';
 import { useMedFlow } from '../../../context/MedFlowContext';
 import { Search, Bell, ChevronDown, LogOut, Stethoscope, Calendar, User } from 'lucide-react';
@@ -17,11 +20,18 @@ import { DoctorScheduleSkeleton } from '../common/DashboardSkeletons';
 export default function DoctorDashboard() {
   const { profile, hospital, logout, switchDemoAccount } = useAuth();
   const { appointments, setIsNotificationDrawerOpen, unreadNotificationCount } = useMedFlow();
+  const searchParams = useSearchParams();
 
-  const [activeSection, setActiveSection] = useState('dashboard');
+  const initialSection = searchParams?.get('section') || 'dashboard';
+  const [activeSection, setActiveSection] = useState(initialSection);
   const [loading, setLoading] = useState(true);
   const [searchPatient, setSearchPatient] = useState('');
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const s = searchParams?.get('section');
+    if (s) setActiveSection(s);
+  }, [searchParams]);
   const [selectedPatient, setSelectedPatient] = useState<any>({
     id: 'PAT-001',
     name: 'John Doe',
@@ -171,6 +181,18 @@ export default function DoctorDashboard() {
 
           {/* LEFT PANE — schedule-driven clinical flow */}
           <div className="flex-1 overflow-y-auto p-5 space-y-5 border-r border-slate-200/60 min-w-0">
+
+            {activeSection === 'patients' && (
+              <div className="space-y-5">
+                <PatientsView />
+              </div>
+            )}
+
+            {activeSection === 'calling' && (
+              <div className="space-y-5">
+                <AICallingView />
+              </div>
+            )}
 
             {(activeSection === 'dashboard' || activeSection === 'appointments') && (
               <>

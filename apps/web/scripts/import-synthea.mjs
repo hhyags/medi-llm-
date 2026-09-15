@@ -137,6 +137,7 @@ async function runImporter() {
       medications: [],
       carePlans: [],
       procedures: [],
+      devices: [],
       encounters: [],
       observations: [],
       vitals: []
@@ -238,6 +239,23 @@ async function runImporter() {
   summary['procedures.csv'] = procedureResult.count;
   console.log(`  ✓ Processed ${procedureResult.count} procedures.`);
 
+  // 6b. Ingest Devices
+  console.log('Ingesting devices.csv...');
+  const deviceResult = await streamFile('devices.csv', (row) => {
+    const patient = patientMap.get(row.PATIENT);
+    if (!patient) return;
+
+    patient.devices.push({
+      code: row.CODE,
+      description: row.DESCRIPTION,
+      udi: row.UDI || '',
+      start: row.START,
+      stop: row.STOP || null
+    });
+  });
+  summary['devices.csv'] = deviceResult.count;
+  console.log(`  ✓ Processed ${deviceResult.count} devices.`);
+
   // 7. Ingest Encounters
   console.log('Ingesting encounters.csv...');
   const rawEncounters = [];
@@ -300,27 +318,18 @@ async function runImporter() {
   console.log(`  ✓ Processed observations sample.`);
 
   // 9. Build Simulation Events
-  console.log('Synthesizing simulation event timeline...');
+  console.log('Synthesizing simulation event timeline with allergies, care plans, and devices...');
   const simulationEvents = [];
-  const eventTypes = [
-    'PATIENT_ARRIVAL',
-    'CHECK_IN',
-    'NURSE_VITALS',
-    'DOCTOR_CONSULTATION',
-    'LAB_RESULT',
-    'MEDICATION_UPDATE',
-    'CARE_PLAN_UPDATE',
-    'PATIENT_DISCHARGE'
-  ];
 
   // Pick top 150 patients and create chronological sequences
-  const cohort = patientIndexList.slice(0, 100);
+  const cohort = patientIndexList.slice(0, 150);
   let eventSeq = 1;
 
   for (let i = 0; i < cohort.length; i++) {
     const p = cohort[i];
     const baseHour = (8 + (i % 10)); // between 08:00 and 18:00
-    const timeStr = `${String(baseHour).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`;
+    const baseMinute = (i * 7) % 60;
+    const timeStr = `${String(baseHour).padStart(2, '0')}:${String(baseMinute).padStart(2, '0')}`;
     const dateStr = '2026-09-08';
 
     // Event 1: Patient arrival
@@ -336,45 +345,92 @@ async function runImporter() {
       doctorId: p.assignedDoctorId,
       nurseId: p.assignedNurseId,
       department: 'Outpatient Triage',
-      summary: `Patient ${p.name} arrived at reception for appointment`,
+      summary: `Patient ${p.name} arrived at hospital reception`,
       details: { tokenNumber: `TK-${100 + i}`, reason: p.conditions[0]?.description || 'General Checkup' },
       processed: false
     });
 
-    // Event 2: Nurse Vitals
+    // Event 2: Check-in / Registration
     simulationEvents.push({
       id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
       eventId: `SIM-${p.id}-02`,
       hospitalId: p.hospitalId,
+      simulationTime: `${dateStr}T${timeStr}:05Z`,
+      realTimestamp: new Date().toISOString(),
+      eventType: 'CHECK_IN',
+      patientId: p.id,
+      patientName: p.name,
+      doctorId: p.assignedDoctorId,
+      nurseId: p.assignedNurseId,
+      department: 'Reception Desk',
+      summary: `Patient ${p.name} verified insurance and checked in`,
+      details: { queuePosition: (i % 10) + 1, verifiedId: p.id },
+      processed: false
+    });
+
+    // Event 3: Nurse Vitals
+    simulationEvents.push({
+      id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
+      eventId: `SIM-${p.id}-03`,
+      hospitalId: p.hospitalId,
       simulationTime: `${dateStr}T${timeStr}:15Z`,
+      realTimestamp: new Date().toISOString(),
       eventType: 'NURSE_VITALS',
       patientId: p.id,
       patientName: p.name,
       doctorId: p.assignedDoctorId,
       nurseId: p.assignedNurseId,
       department: 'Nursing Station',
-      summary: `Nurse recorded vitals for ${p.name}`,
+      summary: `Nurse recorded baseline vitals for ${p.name}`,
       details: {
-        bloodPressure: '122/80 mmHg',
-        pulse: 74 + (i % 15),
+        bloodPressure: `${118 + (i % 24)}/${76 + (i % 14)} mmHg`,
+        pulse: 72 + (i % 18),
         temperature: '98.6 F',
         oxygenSaturation: '98%'
       },
       processed: false
     });
 
-    // Event 3: Doctor Consultation
+    // Event 4: ALLERGY ALERT (if patient has documented allergies)
+    if (p.allergies && p.allergies.length > 0) {
+      const topAllergy = p.allergies[0];
+      simulationEvents.push({
+        id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
+        eventId: `SIM-${p.id}-ALR`,
+        hospitalId: p.hospitalId,
+        simulationTime: `${dateStr}T${timeStr}:20Z`,
+        realTimestamp: new Date().toISOString(),
+        eventType: 'ALLERGY_ALERT',
+        patientId: p.id,
+        patientName: p.name,
+        doctorId: p.assignedDoctorId,
+        nurseId: p.assignedNurseId,
+        department: 'Triage & Safety Control',
+        summary: `🚨 Critical Alert: ${topAllergy.description} flagged on file for ${p.name}`,
+        details: {
+          allergy: topAllergy.description,
+          code: topAllergy.code,
+          active: topAllergy.active,
+          alertLevel: 'HIGH',
+          precautions: 'Check all prescribed medications and dietary orders against allergen profile.'
+        },
+        processed: false
+      });
+    }
+
+    // Event 5: Doctor Consultation
     simulationEvents.push({
       id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
-      eventId: `SIM-${p.id}-03`,
+      eventId: `SIM-${p.id}-04`,
       hospitalId: p.hospitalId,
       simulationTime: `${dateStr}T${timeStr}:30Z`,
+      realTimestamp: new Date().toISOString(),
       eventType: 'DOCTOR_CONSULTATION',
       patientId: p.id,
       patientName: p.name,
       doctorId: p.assignedDoctorId,
-      department: 'Consultation Room 3',
-      summary: `Doctor completed clinical review for ${p.name}`,
+      department: 'Consultation Suite',
+      summary: `Physician completed clinical assessment for ${p.name}`,
       details: {
         diagnosis: p.conditions[0]?.description || 'Normal physiological status',
         followUpDays: 30
@@ -382,23 +438,114 @@ async function runImporter() {
       processed: false
     });
 
-    // Event 4: Med update / Lab result if available
+    // Event 6: CARE PLAN UPDATE (if patient has care plans)
+    if (p.carePlans && p.carePlans.length > 0) {
+      const cp = p.carePlans[0];
+      simulationEvents.push({
+        id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
+        eventId: `SIM-${p.id}-CP`,
+        hospitalId: p.hospitalId,
+        simulationTime: `${dateStr}T${timeStr}:38Z`,
+        realTimestamp: new Date().toISOString(),
+        eventType: 'CARE_PLAN_UPDATE',
+        patientId: p.id,
+        patientName: p.name,
+        doctorId: p.assignedDoctorId,
+        department: 'Care Coordination',
+        summary: `📋 Protocol Activated: ${cp.description} (${cp.reason}) for ${p.name}`,
+        details: {
+          carePlanId: cp.id,
+          carePlan: cp.description,
+          reason: cp.reason,
+          code: cp.code,
+          status: 'IN_PROGRESS'
+        },
+        processed: false
+      });
+    }
+
+    // Event 7: DEVICE IMPLANT / MONITORING (if patient has medical devices)
+    if (p.devices && p.devices.length > 0) {
+      const dev = p.devices[0];
+      simulationEvents.push({
+        id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
+        eventId: `SIM-${p.id}-DEV`,
+        hospitalId: p.hospitalId,
+        simulationTime: `${dateStr}T${timeStr}:42Z`,
+        realTimestamp: new Date().toISOString(),
+        eventType: 'DEVICE_IMPLANT',
+        patientId: p.id,
+        patientName: p.name,
+        doctorId: p.assignedDoctorId,
+        department: 'Biomedical & Device Monitoring',
+        summary: `⚡ Medical Device Active: ${dev.description} verified on ${p.name}`,
+        details: {
+          device: dev.description,
+          code: dev.code,
+          udi: dev.udi || 'N/A',
+          telemetryStatus: 'Normal / Battery 94%',
+          implantDate: dev.start
+        },
+        processed: false
+      });
+    }
+
+    // Event 8: PROCEDURE COMPLETED (if patient has procedures)
+    if (p.procedures && p.procedures.length > 0) {
+      const proc = p.procedures[0];
+      simulationEvents.push({
+        id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
+        eventId: `SIM-${p.id}-PRC`,
+        hospitalId: p.hospitalId,
+        simulationTime: `${dateStr}T${timeStr}:48Z`,
+        realTimestamp: new Date().toISOString(),
+        eventType: 'PROCEDURE_COMPLETED',
+        patientId: p.id,
+        patientName: p.name,
+        doctorId: p.assignedDoctorId,
+        nurseId: p.assignedNurseId,
+        department: 'Treatment & Day Surgery',
+        summary: `Procedure completed: ${proc.description} for ${p.name}`,
+        details: { procedure: proc.description, reason: proc.reason, code: proc.code },
+        processed: false
+      });
+    }
+
+    // Event 9: Medication Update / Pharmacy
     if (p.medications.length > 0) {
       simulationEvents.push({
         id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
-        eventId: `SIM-${p.id}-04`,
+        eventId: `SIM-${p.id}-MED`,
         hospitalId: p.hospitalId,
-        simulationTime: `${dateStr}T${timeStr}:45Z`,
+        simulationTime: `${dateStr}T${timeStr}:52Z`,
+        realTimestamp: new Date().toISOString(),
         eventType: 'MEDICATION_UPDATE',
         patientId: p.id,
         patientName: p.name,
         doctorId: p.assignedDoctorId,
-        department: 'Pharmacy',
+        department: 'Central Pharmacy',
         summary: `Prescription dispensed: ${p.medications[0].description}`,
-        details: { medication: p.medications[0].description },
+        details: { medication: p.medications[0].description, reason: p.medications[0].reason },
         processed: false
       });
     }
+
+    // Event 10: Discharge / Check-out
+    simulationEvents.push({
+      id: `EVT-${String(eventSeq++).padStart(5, '0')}`,
+      eventId: `SIM-${p.id}-DIS`,
+      hospitalId: p.hospitalId,
+      simulationTime: `${dateStr}T${timeStr}:58Z`,
+      realTimestamp: new Date().toISOString(),
+      eventType: 'PATIENT_DISCHARGE',
+      patientId: p.id,
+      patientName: p.name,
+      doctorId: p.assignedDoctorId,
+      department: 'Discharge Lounge',
+      summary: `Patient ${p.name} completed visit and checked out`,
+      details: { dischargeStatus: 'Routine Discharge', followUpDays: 30 },
+      processed: false
+    });
   }
 
   // Sort events chronologically
@@ -428,6 +575,8 @@ async function runImporter() {
     assignedNurseId: p.assignedNurseId,
     activeConditionsCount: p.conditions.filter(c => c.active).length,
     allergiesCount: p.allergies.filter(a => a.active).length,
+    carePlansCount: (p.carePlans || []).length,
+    devicesCount: (p.devices || []).length,
     activeMedsCount: p.medications.filter(m => m.active).length,
     lastVisitDate: p.encounters[0]?.start || p.createdAt,
     status: p.status,
@@ -451,6 +600,7 @@ async function runImporter() {
       allergies: p.allergies,
       medications: p.medications,
       carePlans: p.carePlans,
+      devices: p.devices || [],
       procedures: p.procedures,
       encounters: p.encounters,
       observations: p.observations

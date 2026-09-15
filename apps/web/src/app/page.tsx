@@ -2,13 +2,23 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth, getRoleDashboardPath } from '../context/AuthContext';
 
 export default function RootIndexPage() {
   const router = useRouter();
+  const { role, loading, isAuthenticated } = useAuth();
 
   useEffect(() => {
-    router.replace('/dashboard');
-  }, [router]);
+    if (loading) return;
+
+    if (!isAuthenticated) {
+      router.replace('/login');
+      return;
+    }
+
+    const target = getRoleDashboardPath(role);
+    router.replace(target);
+  }, [role, loading, isAuthenticated, router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950">

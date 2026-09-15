@@ -29,6 +29,23 @@ interface AuthContextType {
   switchDemoAccount: (email: string) => Promise<void>;
 }
 
+// ─── Route Helper ─────────────────────────────────────────────────────────────
+
+export function getRoleDashboardPath(role?: UserRole | null): string {
+  switch (role) {
+    case 'doctor':
+      return '/dashboard/doctor';
+    case 'nurse':
+      return '/dashboard/nurse';
+    case 'patient':
+      return '/dashboard/patient';
+    case 'admin':
+    case 'receptionist':
+    default:
+      return '/dashboard/admin';
+  }
+}
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -127,25 +144,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Auth State Initialization ─────────────────────────────────────────────────
   useEffect(() => {
+    // Check for explicit demoRole or demoUser query param (helpful for deep-linking & previews)
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const demoParam = urlParams.get('demoRole') || urlParams.get('demoUser');
+      if (demoParam) {
+        const u = storageService.getUserByEmail(demoParam) ||
+                  storageService.getAllUsers().find(x => x.role === demoParam);
+        if (u) {
+          storageService.setActiveSessionUid(u.uid);
+          setProfile(u);
+          setHospital(storageService.getHospitalById(u.hospitalId) || null);
+          setLoading(false);
+          return;
+        }
+      }
+    }
+
     // Immediately hydrate local session on client mount (safe from SSR hydration mismatch)
     const activeUid = storageService.getActiveSessionUid();
-    const isDemoSession = Boolean(
-      activeUid && (activeUid.startsWith('UID_DEMO_') || activeUid.includes('@medflow.local'))
-    );
-    const localUser = activeUid
-      ? (storageService.getUserByUid(activeUid) || storageService.getUserByEmail(activeUid))
-      : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com'));
+    const isExplicitlyLoggedOut = activeUid === 'LOGGED_OUT';
+
+    const localUser = !isExplicitlyLoggedOut
+      ? (activeUid
+          ? (storageService.getUserByUid(activeUid) || storageService.getUserByEmail(activeUid))
+          : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com')))
+      : undefined;
 
     if (localUser) {
       storageService.setActiveSessionUid(localUser.uid);
       setProfile(localUser);
       setHospital(storageService.getHospitalById(localUser.hospitalId) || null);
+    } else if (isExplicitlyLoggedOut) {
+      setProfile(null);
+      setHospital(null);
     }
     setLoading(false);
 
     // Listen for local storage session changes (essential for local-first demo account switching)
     const unsubStorage = storageService.subscribe(() => {
       const uid = storageService.getActiveSessionUid();
+      if (uid === 'LOGGED_OUT') {
+        setProfile(null);
+        setHospital(null);
+        return;
+      }
       const user = uid
         ? (storageService.getUserByUid(uid) || storageService.getUserByEmail(uid))
         : (storageService.getUserByEmail('admin@medflow.local') || storageService.getUserByEmail('admin1@medflow.com'));
@@ -161,6 +204,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let unsubscribeAuth: (() => void) | undefined;
       import('firebase/auth').then(({ onAuthStateChanged }) => {
         unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+          const currentUid = storageService.getActiveSessionUid();
+          const isDemoOrExplicit = Boolean(
+            currentUid && (
+              currentUid.startsWith('UID_DEMO_') ||
+              currentUid.includes('@medflow.local') ||
+              currentUid === 'LOGGED_OUT'
+            )
+          );
+          if (isDemoOrExplicit) {
+            return;
+          }
           if (firebaseUser) {
             await fetchAndSetProfile(firebaseUser.uid, firebaseUser.email, firebaseUser.displayName);
           }
@@ -200,7 +254,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         setLoading(false);
-        router.push('/dashboard');
+        const target = getRoleDashboardPath(userProfile?.role);
+        router.push(target);
         return { success: true };
       } catch (err: unknown) {
         setLoading(false);
@@ -214,7 +269,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               const { createUserWithEmailAndPassword } = await import('firebase/auth');
               const newCred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
               await fetchAndSetProfile(newCred.user.uid, cleanEmail, seedUser.name);
-              router.push('/dashboard');
+              const target = getRoleDashboardPath(seedUser.role);
+              router.push(target);
               return { success: true };
             } catch {
               return { success: false, error: 'Invalid email or password.' };
@@ -247,7 +303,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setHospital(storageService.getHospitalById(user.hospitalId) || null);
       storageService.logAudit(user.hospitalId, 'USER_LOGIN', 'user', user.uid, `Demo: User ${user.name} logged in`, user);
       setLoading(false);
-      router.push('/dashboard');
+      const target = getRoleDashboardPath(user.role);
+      router.push(target);
       return { success: true };
     }
   };
@@ -276,7 +333,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         setLoading(false);
-        router.push('/dashboard');
+        const target = getRoleDashboardPath(userProfile?.role);
+        router.push(target);
         return { success: true };
       } catch (err: unknown) {
         setLoading(false);
@@ -301,7 +359,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile(defaultAdmin);
         setHospital(storageService.getHospitalById(defaultAdmin.hospitalId) || null);
         setLoading(false);
-        router.push('/dashboard');
+        const target = getRoleDashboardPath(defaultAdmin.role);
+        router.push(target);
         return { success: true };
       }
       setLoading(false);
@@ -359,7 +418,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
 
         setLoading(false);
-        router.push('/dashboard');
+        const target = getRoleDashboardPath(newProfile.role);
+        router.push(target);
         return { success: true };
       } catch (err: unknown) {
         setLoading(false);
@@ -395,7 +455,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(newProfile);
       setHospital(storageService.getHospitalById(hospitalId) || null);
       setLoading(false);
-      router.push('/dashboard');
+      const target = getRoleDashboardPath(newProfile.role);
+      router.push(target);
       return { success: true };
     }
   };
@@ -411,12 +472,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const auth = getFirebaseAuth();
     if (auth) {
-      const { signOut } = await import('firebase/auth');
-      await signOut(auth);
-    } else {
-      storageService.setActiveSessionUid(null);
-      clearProfile();
+      try {
+        const { signOut } = await import('firebase/auth');
+        await signOut(auth);
+      } catch (err) {
+        console.warn('[MedFlow] Firebase signOut error:', err);
+      }
     }
+    storageService.setActiveSessionUid('LOGGED_OUT');
+    clearProfile();
     router.push('/login');
   };
 
@@ -453,7 +517,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    router.push('/dashboard');
+    const target = getRoleDashboardPath(user?.role);
+    router.push(target);
   };
 
   // ── Derived State ──────────────────────────────────────────────────────────────

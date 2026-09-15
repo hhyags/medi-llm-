@@ -18,6 +18,7 @@ export class SimulationEngine {
   private activePatients: Set<string> = new Set();
   private activeEncounters: Set<string> = new Set();
   private lastProcessedEvent?: SimulationEvent;
+  private recentEventsHistory: SimulationEvent[] = [];
   private listeners: Set<EventListener> = new Set();
 
   constructor() {
@@ -51,6 +52,14 @@ export class SimulationEngine {
     });
   }
 
+  public getRecentEvents(limit: number = 10): SimulationEvent[] {
+    if (this.recentEventsHistory.length > 0) {
+      return this.recentEventsHistory.slice(0, limit);
+    }
+    // Fallback if simulation just reset/started: return first events from list
+    return this.events.slice(0, limit);
+  }
+
   /**
    * Advances simulation and returns any new events triggered up to the current simulated time.
    */
@@ -71,6 +80,10 @@ export class SimulationEngine {
       if (nextEvt.simulationTime <= currentSimTime) {
         nextEvt.processed = true;
         this.lastProcessedEvent = nextEvt;
+        this.recentEventsHistory.unshift(nextEvt);
+        if (this.recentEventsHistory.length > 50) {
+          this.recentEventsHistory.pop();
+        }
         this.processedEventsCount++;
         this.eventPointer++;
 
@@ -109,7 +122,8 @@ export class SimulationEngine {
       activePatientsCount: Math.max(12, this.activePatients.size),
       activeEncountersCount: Math.max(6, this.activeEncounters.size),
       lastEvent: this.lastProcessedEvent,
-      upcomingEvent: upcoming
+      upcomingEvent: upcoming,
+      recentEvents: this.getRecentEvents(10)
     };
   }
 

@@ -21,8 +21,8 @@ export default function PatientDashboardPage() {
     }
   }, [role, loading, router]);
 
-  // Guard: Never render PatientDashboard while loading or for non-patient roles
-  if (loading || (role && role !== 'patient')) {
+  // Guard: Never render PatientDashboard while loading, when role is unresolved, or for non-patient roles
+  if (loading || !role || role !== 'patient') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-sky-50">
         <div className="flex flex-col items-center gap-4">

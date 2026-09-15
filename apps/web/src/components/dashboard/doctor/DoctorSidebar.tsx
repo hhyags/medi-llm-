@@ -23,14 +23,14 @@ interface DoctorSidebarProps {
 export default function DoctorSidebar({ activeSection, onSelectSection }: DoctorSidebarProps) {
   const navItems = [
     { id: 'dashboard', label: 'My Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'patients', label: 'My Patients', icon: <Users className="w-4 h-4" />, href: '/patients' },
-    { id: 'appointments', label: "Today's Appointments", icon: <Calendar className="w-4 h-4" />, href: '/appointments' },
+    { id: 'patients', label: 'My Patients', icon: <Users className="w-4 h-4" /> },
+    { id: 'appointments', label: "Today's Appointments", icon: <Calendar className="w-4 h-4" /> },
     { id: 'timeline', label: 'Clinical Timeline', icon: <Clock className="w-4 h-4" /> },
-    { id: 'records', label: 'Medical Records', icon: <FileText className="w-4 h-4" />, href: '/records' },
+    { id: 'records', label: 'Medical Records', icon: <FileText className="w-4 h-4" /> },
     { id: 'prescriptions', label: 'Prescriptions', icon: <Pill className="w-4 h-4" /> },
     { id: 'labs', label: 'Lab Reports', icon: <FlaskConical className="w-4 h-4" /> },
     { id: 'doctor_ai', label: 'Doctor AI', icon: <Sparkles className="w-4 h-4" /> },
-    { id: 'messages', label: 'Messages', icon: <MessageSquare className="w-4 h-4" />, href: '/chat' },
+    { id: 'messages', label: 'Messages', icon: <MessageSquare className="w-4 h-4" /> },
   ];
 
   return (
@@ -55,7 +55,7 @@ export default function DoctorSidebar({ activeSection, onSelectSection }: Doctor
         </div>
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
-          const content = (
+          return (
             <button
               key={item.id}
               onClick={() => onSelectSection(item.id)}
@@ -74,25 +74,6 @@ export default function DoctorSidebar({ activeSection, onSelectSection }: Doctor
               )}
             </button>
           );
-
-          if (item.href) {
-            return (
-              <Link key={item.id} href={item.href}>
-                <div
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                    isActive
-                      ? 'bg-emerald-600 text-white font-semibold'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                  }`}
-                >
-                  <span className={isActive ? 'text-white' : 'text-slate-400'}>{item.icon}</span>
-                  <span className="flex-1 truncate">{item.label}</span>
-                </div>
-              </Link>
-            );
-          }
-
-          return content;
         })}
       </nav>
 

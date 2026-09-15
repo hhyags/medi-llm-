@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, getRoleDashboardPath } from '../../context/AuthContext';
 import {
   Sparkles,
   Lock,
@@ -15,12 +15,13 @@ import {
   Building2,
   AlertCircle,
   UserPlus,
-  LogIn
+  LogIn,
+  HeartPulse
 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, loginWithGoogle, signup, isAuthenticated, isFirebaseMode } = useAuth();
+  const { login, loginWithGoogle, signup, isAuthenticated, isFirebaseMode, role: currentRole } = useAuth();
   const [isSignUpMode, setIsSignUpMode] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('admin1@medflow.com');
@@ -31,12 +32,12 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
-  // If already authenticated, redirect to /dashboard
+  // If already authenticated, redirect directly to role dashboard
   React.useEffect(() => {
-    if (isAuthenticated) {
-      router.push('/dashboard');
+    if (isAuthenticated && currentRole) {
+      router.push(getRoleDashboardPath(currentRole));
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, currentRole, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,6 +94,13 @@ export default function LoginPage() {
       name: 'Dr. Meera Patel, MD',
       email: 'doctor1@medflow.com',
       icon: <Stethoscope className="w-4 h-4 text-emerald-600" />,
+      tag: 'Hospital A'
+    },
+    {
+      role: 'Nurse 1 (Hospital A)',
+      name: 'Nurse Emily Davis, RN',
+      email: 'nurse1@medflow.com',
+      icon: <HeartPulse className="w-4 h-4 text-teal-600" />,
       tag: 'Hospital A'
     },
     {

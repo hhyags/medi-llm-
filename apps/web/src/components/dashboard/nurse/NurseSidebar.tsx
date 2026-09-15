@@ -23,10 +23,10 @@ export default function NurseSidebar({ activeSection, onSelectSection }: NurseSi
   const navItems = [
     { id: 'dashboard', label: 'My Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'triage', label: 'Triage Queue', icon: <Activity className="w-4 h-4" /> },
-    { id: 'patients', label: 'Assigned Patients', icon: <Users className="w-4 h-4" />, href: '/patients' },
+    { id: 'patients', label: 'Assigned Patients', icon: <Users className="w-4 h-4" /> },
     { id: 'vitals', label: 'Vitals Workspace', icon: <HeartPulse className="w-4 h-4" /> },
     { id: 'tasks', label: 'Care Tasks', icon: <CheckSquare className="w-4 h-4" /> },
-    { id: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" />, href: '/appointments' },
+    { id: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
     { id: 'ward', label: 'Ward Board', icon: <Building2 className="w-4 h-4" /> },
     { id: 'handover', label: 'Patient Handover', icon: <ArrowRightLeft className="w-4 h-4" /> },
   ];
@@ -53,7 +53,7 @@ export default function NurseSidebar({ activeSection, onSelectSection }: NurseSi
         </div>
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
-          const content = (
+          return (
             <button
               key={item.id}
               onClick={() => onSelectSection(item.id)}
@@ -72,25 +72,6 @@ export default function NurseSidebar({ activeSection, onSelectSection }: NurseSi
               )}
             </button>
           );
-
-          if (item.href) {
-            return (
-              <Link key={item.id} href={item.href}>
-                <div
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                    isActive
-                      ? 'bg-teal-600 text-white font-semibold'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                  }`}
-                >
-                  <span className={isActive ? 'text-white' : 'text-slate-400'}>{item.icon}</span>
-                  <span className="flex-1 truncate">{item.label}</span>
-                </div>
-              </Link>
-            );
-          }
-
-          return content;
         })}
       </nav>
 

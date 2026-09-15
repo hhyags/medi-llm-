@@ -226,11 +226,35 @@ export const initialUsers: UserProfile[] = [
     createdAt: '2026-01-10T08:00:00Z',
     updatedAt: '2026-01-10T08:00:00Z'
   },
+  // Nurse for Hospital 001
+  {
+    uid: 'UID_NURSE_001',
+    name: 'Nurse Emily Davis, RN',
+    email: 'nurse1@medflow.com',
+    phone: '+1 (555) 019-4455',
+    role: 'nurse',
+    hospitalId: 'hospital_001',
+    department: 'Inpatient & Triage Nursing',
+    status: 'active',
+    createdAt: '2026-01-10T08:00:00Z',
+    updatedAt: '2026-01-10T08:00:00Z'
+  },
   // Patient for Hospital 001
   {
     uid: 'UID_PAT_001',
     name: 'Rahul Sharma',
     email: 'patient1@gmail.com',
+    phone: '+919390285197',
+    role: 'patient',
+    hospitalId: 'hospital_001',
+    status: 'active',
+    createdAt: '2026-02-01T10:00:00Z',
+    updatedAt: '2026-02-01T10:00:00Z'
+  },
+  {
+    uid: 'UID_PAT_002',
+    name: 'Rahul Sharma (Demo Portal)',
+    email: 'patient1@medflow.com',
     phone: '+919390285197',
     role: 'patient',
     hospitalId: 'hospital_001',

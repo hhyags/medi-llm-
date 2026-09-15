@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import NurseSidebar from './NurseSidebar';
 import NurseTriageQueue from './NurseTriageQueue';
 import NurseTasks from './NurseTasks';
 import NurseVitals from './NurseVitals';
 import NurseWardBoard from './NurseWardBoard';
 import NursePatientView from './NursePatientView';
+import PatientsView from '../../patients/PatientsView';
 import { useAuth } from '../../../context/AuthContext';
 import { useMedFlow } from '../../../context/MedFlowContext';
 import { Search, Bell, HeartPulse, ChevronDown, LogOut, Activity } from 'lucide-react';
@@ -15,12 +17,19 @@ import { NurseQueueSkeleton } from '../common/DashboardSkeletons';
 export default function NurseDashboard() {
   const { profile, hospital, logout, switchDemoAccount } = useAuth();
   const { setIsNotificationDrawerOpen, unreadNotificationCount } = useMedFlow();
+  const searchParams = useSearchParams();
 
-  const [activeSection, setActiveSection] = useState('dashboard');
+  const initialSection = searchParams?.get('section') || 'dashboard';
+  const [activeSection, setActiveSection] = useState(initialSection);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<any>(null);
+
+  useEffect(() => {
+    const s = searchParams?.get('section');
+    if (s) setActiveSection(s);
+  }, [searchParams]);
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 300);
@@ -173,6 +182,12 @@ export default function NurseDashboard() {
               {/* 3. Ward Bed Assignment Board */}
               <NurseWardBoard />
             </>
+          )}
+
+          {activeSection === 'patients' && (
+            <div className="space-y-6">
+              <PatientsView />
+            </div>
           )}
 
           {activeSection === 'triage' && (

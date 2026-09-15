@@ -375,16 +375,36 @@ export interface PatientAISummary {
   cached?: boolean;
 }
 
+export interface DeviceRecord {
+  code: string;
+  description: string;
+  udi?: string;
+  start: string;
+  stop?: string | null;
+}
+
+export interface CarePlanItem {
+  id?: string;
+  code: string;
+  description: string;
+  reason?: string;
+  start: string;
+  stop?: string | null;
+  active?: boolean;
+}
+
 // --- Healthcare Simulation Engine Types ---
 export type SimulationEventType =
   | 'PATIENT_ARRIVAL'
   | 'CHECK_IN'
   | 'NURSE_VITALS'
+  | 'ALLERGY_ALERT'
   | 'DOCTOR_CONSULTATION'
   | 'LAB_RESULT'
   | 'MEDICATION_UPDATE'
   | 'PROCEDURE_COMPLETED'
   | 'CARE_PLAN_UPDATE'
+  | 'DEVICE_IMPLANT'
   | 'PATIENT_DISCHARGE';
 
 export interface SimulationEvent {
@@ -415,5 +435,6 @@ export interface SimulationStatusInfo {
   activeEncountersCount: number;
   lastEvent?: SimulationEvent;
   upcomingEvent?: SimulationEvent;
+  recentEvents?: SimulationEvent[];
 }
 

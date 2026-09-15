@@ -2,42 +2,32 @@
 
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, getRoleDashboardPath } from '../../context/AuthContext';
 
 /**
  * /dashboard — Role-based entry point.
  * Immediately redirects to the dedicated role dashboard:
- *   admin   → /dashboard/admin
- *   doctor  → /dashboard/doctor
- *   nurse   → /dashboard/nurse
- *   patient → /dashboard/patient
+ *   admin / receptionist → /dashboard/admin
+ *   doctor               → /dashboard/doctor
+ *   nurse                → /dashboard/nurse
+ *   patient              → /dashboard/patient
+ *   unauthenticated      → /login
  */
 export default function DashboardPage() {
   const router = useRouter();
-  const { role, loading } = useAuth();
+  const { role, loading, isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (loading) return; // wait for auth to resolve
 
-    switch (role) {
-      case 'admin':
-        router.replace('/dashboard/admin');
-        break;
-      case 'doctor':
-        router.replace('/dashboard/doctor');
-        break;
-      case 'nurse':
-        router.replace('/dashboard/nurse');
-        break;
-      case 'patient':
-        router.replace('/dashboard/patient');
-        break;
-      default:
-        // Fallback: unauthenticated users go to admin (ProtectedRoute will redirect to /login)
-        router.replace('/dashboard/admin');
-        break;
+    if (!isAuthenticated) {
+      router.replace('/login');
+      return;
     }
-  }, [role, loading, router]);
+
+    const target = getRoleDashboardPath(role);
+    router.replace(target);
+  }, [role, loading, isAuthenticated, router]);
 
   // Render a minimal spinner while auth resolves
   return (

@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, getRoleDashboardPath } from '../../context/AuthContext';
 import { AppResource, hasPermission } from '../../lib/auth/permissions';
 import { ShieldAlert, ArrowLeft, Lock } from 'lucide-react';
 import Link from 'next/link';
@@ -73,7 +73,7 @@ export default function ProtectedRoute({
 
           <div className="pt-2">
             <Link
-              href="/dashboard"
+              href={getRoleDashboardPath(role)}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
